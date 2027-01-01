@@ -1,11 +1,11 @@
 {
   "title": "Rooftop Rain (1-Minute Cut)",
   "title_th": "คืนฝนพรำบนดาดฟ้า (ฉบับเต็ม ~1 นาที / 12 ช็อต)",
-  "character_anchor": "1boy, solo, teenage Korean male, messy black hair, sharp dark eyes, tall athletic build, open dark navy school blazer over white t-shirt, black trousers, band-aid on cheek",
+  "character_anchor": "1boy, korean teen, messy black hair, navy blazer, white shirt, cheek bandaid, webtoon anime, bold lineart",
   "characters": {
-    "hero": "teenage Korean male fighter, messy black hair, sharp dark eyes, tall athletic build, open dark navy school blazer over white t-shirt, black trousers, band-aid on cheek",
-    "rival": "teenage Korean male rival fighter, slicked-back black hair with subtle silver streak, sharp amber eyes, broad athletic build, dark charcoal bomber jacket over black hoodie, dark cargo pants",
-    "style": "modern Korean webtoon anime style, crisp bold lineart, dramatic high-contrast rain and neon night lighting, masterpiece, best quality, safe"
+    "hero": "korean teen, messy black hair, navy blazer, white shirt, cheek bandaid",
+    "rival": "korean rival, slicked black hair, silver streak, charcoal bomber jacket, amber eyes",
+    "style": "webtoon anime, bold lineart, neon rain, masterpiece, best quality, safe"
   },
   "negative_prompt": "lowres, bad anatomy, bad hands, extra fingers, blurry, worst quality, text, watermark, subtitles, chibi, soft pastel colors, gore, blood",
   "video_negative_prompt": "static, frozen frame, slow boring movement, blurred details, low quality, worst quality, subtitles, watermark, text, deformed, bad anatomy, extra limbs, flickering, chibi, soft pastel colors, gore, blood",
@@ -13,84 +13,84 @@
     {
       "id": "shot_01_establishing",
       "name": "Rainy Rooftop",
-      "keyframe_prompt": "no humans, wide establishing shot of a concrete high school rooftop at night during heavy rain, glowing neon city skyline in background, puddles reflecting cyan and magenta lights, chain-link fence, moody cinematic storm clouds, {style}",
+      "keyframe_prompt": "no humans, wide shot, wet school rooftop, night storm, neon skyline, glowing puddles, {style}",
       "video_prompt": "Cinematic anime establishing shot, heavy rain pouring over a wet night rooftop overlooking a glowing neon city skyline, puddles rippling with raindrops, camera slowly pans downward toward the empty rooftop clearing, dramatic storm atmosphere, smooth motion",
       "seed_offset": 0
     },
     {
       "id": "shot_02_hero_entrance",
       "name": "Hero Standoff",
-      "keyframe_prompt": "1boy, solo, {hero}, standing calmly on wet concrete rooftop facing wind, low angle medium-wide shot, neon city skyline glowing behind, rain falling hard, wet blazer fluttering, {style}",
+      "keyframe_prompt": "1boy, solo, {hero}, standing wet rooftop, wind blowing coat, low angle, neon skyline, {style}",
       "video_prompt": "Modern Korean webtoon anime style, heavy rain pouring on the rooftop, camera slowly pushes in toward the teenage boy in the dark navy blazer standing firmly, wet black hair and coat fluttering in the wind, neon reflections shimmering on puddles, tense calm mood",
       "seed_offset": 1
     },
     {
       "id": "shot_03_rival_reveal",
       "name": "Rival Arrives",
-      "keyframe_prompt": "1boy, solo, {rival}, stepping forward out of shadowed rooftop stairwell door into neon rain light, confident subtle smirk, adjusting jacket collar, medium shot, {style}",
+      "keyframe_prompt": "1boy, solo, {rival}, stepping from stairwell shadow, slight smirk, neon rim light, {style}",
       "video_prompt": "Dramatic anime reveal shot, rival fighter in charcoal bomber jacket steps calmly out of rooftop shadows into the falling rain, adjusting his jacket collar with a sharp confident smirk, neon rim light outlining his shoulders, water dripping from hair, smooth cinematic motion",
       "seed_offset": 2
     },
     {
       "id": "shot_04_faceoff",
       "name": "Silent Faceoff",
-      "keyframe_prompt": "2boys, side profile wide standoff shot facing each other across wet rooftop, left side {hero}, right side {rival}, puddles reflecting both silhouettes between them, electric tension, heavy rain, {style}",
+      "keyframe_prompt": "2boys, wide side standoff, {hero} left, {rival} right, puddle reflections, {style}",
       "video_prompt": "Wide tense anime faceoff shot, two teenage fighters stand across from each other in pouring rain on a neon-lit rooftop, wind sweeping rain sideways between them, clothes rippling sharply, subtle slow camera dolly sideways capturing the rivalry tension, fluid animation",
       "seed_offset": 3
     },
     {
       "id": "shot_05_rival_rush",
       "name": "Rival First Strike",
-      "keyframe_prompt": "1boy, solo, {rival}, leaning forward sprinting through deep puddle, splashing rainwater high, throwing powerful sweeping right hook punch toward left of frame, dynamic dutch angle, speed lines, {style}",
+      "keyframe_prompt": "1boy, solo, {rival}, sprinting puddle splash, throwing hook punch, speed lines, dutch angle, {style}",
       "video_prompt": "Fast-paced anime martial arts action, rival fighter bursts forward kicking a huge splash of rainwater across the rooftop, launching a fierce high-speed hook punch across the frame with crisp motion streaks and dynamic camera tracking, energetic sakuga animation",
       "seed_offset": 4
     },
     {
       "id": "shot_06_hero_dodge",
       "name": "Razor Dodge",
-      "keyframe_prompt": "1boy, solo, {hero}, leaning head sharply backward dodging just past an incoming fist from off-screen, eyes locked forward calmly, suspended raindrops glowing in rim light, dramatic close action shot, {style}",
+      "keyframe_prompt": "1boy, solo, {hero}, leaning back dodging fist, calm eyes, suspended raindrops, close-up, {style}",
       "video_prompt": "High-speed slow-motion anime dodge shot, boy in dark navy blazer leans back narrowly evading a streaking punch sweeping inches past his face, crystal-clear raindrops flying outward in slow motion, fierce calm focus in his eyes, sharp dramatic lighting",
       "seed_offset": 5
     },
     {
       "id": "shot_07_flurry_clash",
       "name": "Guard & Counter",
-      "keyframe_prompt": "2boys, close-quarters martial arts exchange in rain, {hero} blocking with raised forearms against {rival} fast jab, rainwater exploding outward between fists, intense kinetic energy, dynamic angle, {style}",
+      "keyframe_prompt": "2boys, close fight, {hero} blocking {rival} punch, water burst, dynamic angle, {style}",
       "video_prompt": "Intense anime close-quarters fighting flurry, two fighters exchange rapid punches and crisp forearm blocks in the pouring rain, coats whipping wildly, bursts of water mist erupting on every block, tight dynamic handheld camera energy, smooth fluid action",
       "seed_offset": 6
     },
     {
       "id": "shot_08_knockback",
       "name": "Slide Back",
-      "keyframe_prompt": "1boy, solo, {hero}, bracing arms crossed after blocking a heavy strike, sliding backward across wet rooftop concrete leaving twin white water spray trails from shoes, determined grit expression, wide action shot, {style}",
+      "keyframe_prompt": "1boy, solo, {hero}, arms crossed guarding, sliding wet concrete, shoe water spray, wide shot, {style}",
       "video_prompt": "Dynamic anime impact recovery shot, hero braces with crossed forearms and skids backward across the rain-slick rooftop concrete, huge twin sprays of water erupting from his shoes until he plants one foot firmly to stop, rain whipping across the lens, dramatic motion",
       "seed_offset": 7
     },
     {
       "id": "shot_09_glint",
       "name": "Awakening Glint",
-      "keyframe_prompt": "1boy, solo, {hero}, extreme close-up on face, head slightly lowered then staring straight ahead, crisp cold white glint reflecting in dark eyes, raindrops running down cheek and band-aid, heavy shadow and glowing rim light, {style}",
+      "keyframe_prompt": "1boy, solo, {hero}, extreme close-up face, cold white eye glint, rim light, raindrops, {style}",
       "video_prompt": "Dramatic anime awakening close-up, boy slowly raises his head through pouring rain, dark eyes flashing with a sharp calm white light glint, raindrops scattering upward around his face as wind surges, intense quiet focus before a counterattack, high contrast cinematic lighting",
       "seed_offset": 8
     },
     {
       "id": "shot_10_hero_dash",
       "name": "Explosive Dash",
-      "keyframe_prompt": "1boy, solo, {hero}, low sprinter crouch launching explosively forward toward camera, shattering rooftop puddle into dramatic radial water splash, dark blazer streaming straight back, low angle hero shot, speed lines, {style}",
+      "keyframe_prompt": "1boy, solo, {hero}, low crouch dash forward, shattering puddle splash, speed lines, {style}",
       "video_prompt": "Explosive anime sprint shot, boy launches forward from a low crouch across the wet rooftop, shattering puddles into a towering burst of rainwater behind him, camera rapidly tracking backward at low angle with crisp speed streaks and fierce kinetic momentum, fluid sakuga animation",
       "seed_offset": 9
     },
     {
       "id": "shot_11_final_clash",
       "name": "Final Impact",
-      "keyframe_prompt": "2boys, climactic symmetrical mid-frame straight punch clash, {hero} on left and {rival} on right, glowing white kinetic shockwave ring bursting between their fists, rain parting outward in circular wave, epic dramatic backlight, {style}",
+      "keyframe_prompt": "2boys, punch clash center, {hero} left, {rival} right, white shockwave, {style}",
       "video_prompt": "Epic climactic anime action shot, both fighters leap in and collide with simultaneous straight punches at center frame, releasing a bright stylized white shockwave ring that blasts all falling rain outward in slow motion, brief dramatic impact flash and powerful wind ripple, smooth sakuga animation",
       "seed_offset": 10
     },
     {
       "id": "shot_12_outro",
       "name": "Quiet Aftermath",
-      "keyframe_prompt": "2boys, calm wide shot under breaking moonlight clouds, rain fading to light drizzle, {hero} lowering fist on left and {rival} smiling faintly standing apart on right, light steam rising from shoulders, glowing wet rooftop fence, {style}",
+      "keyframe_prompt": "2boys, wide moonlit ending, {hero} left, {rival} right, mist rising, drizzle, {style}",
       "video_prompt": "Calm cinematic anime ending shot, pouring rain eases into a soft drizzle under glowing blue moonlight, both fighters stand apart catching their breath with light mist rising from their shoulders, boy lowers his fist peacefully as camera slowly pulls back toward the shining neon skyline",
       "seed_offset": 11
     }

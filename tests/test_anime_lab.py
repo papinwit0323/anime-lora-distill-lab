@@ -170,6 +170,7 @@ def test_anime_to_video_notebook_valid():
     first_src = "".join(first_code["source"])
     assert first_src.index("pip install") < first_src.index("import torch")
     assert "imageio-ffmpeg" in first_src and "ftfy" in first_src
+    assert "protobuf" in first_src and "sentencepiece" in first_src
 
     # Every code cell must parse cleanly as Python after stripping IPython magic lines
     for idx, cell in enumerate(nb["cells"]):
@@ -189,10 +190,13 @@ def test_storyboard_preset_and_ffmpeg_helpers(tmp_path: Path):
     assert sb.title == "Rooftop Rain"
     assert len(sb.shots) == 4
     assert len({s.id for s in sb.shots}) == 4
+    import re
+
     for shot in sb.shots:
         assert "{anchor}" not in shot.keyframe_prompt
         assert "{anchor}" not in shot.video_prompt
         assert sb.character_anchor in shot.keyframe_prompt
+        assert len(re.findall(r"[A-Za-z0-9']+|[.,!?;:-]", shot.keyframe_prompt)) <= 70
 
     sb12 = load_storyboard(ROOT / "configs" / "storyboards" / "rooftop_rain_12shot_1min.json")
     assert len(sb12.shots) == 12
@@ -202,7 +206,8 @@ def test_storyboard_preset_and_ffmpeg_helpers(tmp_path: Path):
         for ph in ("{anchor}", "{hero}", "{rival}", "{style}"):
             assert ph not in shot.keyframe_prompt
             assert ph not in shot.video_prompt
-        assert "modern Korean webtoon anime style" in shot.keyframe_prompt
+        assert "webtoon anime" in shot.keyframe_prompt
+        assert len(re.findall(r"[A-Za-z0-9']+|[.,!?;:-]", shot.keyframe_prompt)) <= 70
 
     c1 = tmp_path / "shot's_01.mp4"
     c2 = tmp_path / "shot_02.mp4"
