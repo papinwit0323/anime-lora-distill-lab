@@ -28,13 +28,25 @@ class Storyboard:
     shots: tuple[StoryboardShot, ...]
 
 
+def _expand_placeholders(text: str, placeholders: dict[str, str]) -> str:
+    out = text
+    for key, val in placeholders.items():
+        out = out.replace("{" + key + "}", val)
+    return out.strip()
+
+
 def load_storyboard(path: str | Path) -> Storyboard:
-    """Load and validate a storyboard JSON file, expanding ``{anchor}`` placeholders."""
+    """Load and validate a storyboard JSON file, expanding ``{anchor}`` and ``characters`` placeholders."""
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     title = str(raw.get("title", "")).strip()
     if not title:
         raise ValueError("Storyboard must define a non-empty 'title'.")
     anchor = str(raw.get("character_anchor", "")).strip()
+    placeholders: dict[str, str] = {"anchor": anchor}
+    chars_raw = raw.get("characters")
+    if isinstance(chars_raw, dict):
+        for k, v in chars_raw.items():
+            placeholders[str(k)] = str(v).strip()
     shots_raw = raw.get("shots")
     if not isinstance(shots_raw, list) or not shots_raw:
         raise ValueError("Storyboard must contain a non-empty 'shots' list.")
@@ -49,8 +61,8 @@ def load_storyboard(path: str | Path) -> Storyboard:
             raise ValueError(f"Duplicate shot id: {sid!r}")
         seen_ids.add(sid)
 
-        kf = str(item.get("keyframe_prompt", "")).replace("{anchor}", anchor).strip()
-        vp = str(item.get("video_prompt", "")).replace("{anchor}", anchor).strip()
+        kf = _expand_placeholders(str(item.get("keyframe_prompt", "")), placeholders)
+        vp = _expand_placeholders(str(item.get("video_prompt", "")), placeholders)
         if not kf or not vp:
             raise ValueError(f"Shot {sid!r} must have non-empty keyframe_prompt and video_prompt.")
         shots.append(

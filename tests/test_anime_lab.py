@@ -158,7 +158,7 @@ def test_anime_to_video_notebook_valid():
     assert "KEYFRAME_HEIGHT = 512" in full
 
     # Multi-shot storyboard runner (Cell 6) checks
-    assert "configs/storyboards/rooftop_rain_4shot.json" in full
+    assert "configs/storyboards/rooftop_rain_12shot_1min.json" in full
     assert "SMOKE_TEST_SB = True" in full
     assert "smoke/storyboard" in full
     assert "write_concat_and_merge" in full
@@ -193,6 +193,16 @@ def test_storyboard_preset_and_ffmpeg_helpers(tmp_path: Path):
         assert "{anchor}" not in shot.keyframe_prompt
         assert "{anchor}" not in shot.video_prompt
         assert sb.character_anchor in shot.keyframe_prompt
+
+    sb12 = load_storyboard(ROOT / "configs" / "storyboards" / "rooftop_rain_12shot_1min.json")
+    assert len(sb12.shots) == 12
+    assert len({s.id for s in sb12.shots}) == 12
+    assert len({s.seed_offset for s in sb12.shots}) == 12
+    for shot in sb12.shots:
+        for ph in ("{anchor}", "{hero}", "{rival}", "{style}"):
+            assert ph not in shot.keyframe_prompt
+            assert ph not in shot.video_prompt
+        assert "modern Korean webtoon anime style" in shot.keyframe_prompt
 
     c1 = tmp_path / "shot's_01.mp4"
     c2 = tmp_path / "shot_02.mp4"
