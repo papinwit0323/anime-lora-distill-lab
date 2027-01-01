@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anime-lora-distill-lab"
+version = "0.1.0"
+description = "Animagine XL 4.0 LoRA Training (Min-SNR-gamma + cached latents) + 4/6-step Distillation Benchmark for Colab -> RTX 4050 6GB"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pyyaml>=6.0",
+    "matplotlib>=3.8",
+    "pandas>=2.0",
+    "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "torch>=2.2",
+    "diffusers>=0.32",
+    "transformers>=4.48",
+    "peft>=0.13",
+    "accelerate>=0.30",
+    "safetensors>=0.4",
+    "datasets>=2.18",
+    "huggingface_hub>=0.24",
+]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

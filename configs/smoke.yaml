@@ -1,0 +1,30 @@
+run_name: smoke
+base_model_name: cagliostrolab/animagine-xl-4.0
+dataset_hf_id: lambda/naruto-blip-captions
+dataset_dir: null
+trigger_word: sks_anime
+max_train_images: 8
+resolution: 768
+lora_r: 8
+lora_alpha: 8
+lora_dropout: 0.0
+learning_rate: 1e-4
+weight_decay: 0.01
+snr_gamma: 5.0
+train_steps: 8
+batch_size: 1
+grad_accum_steps: 2
+log_every_steps: 2
+seed: 42
+eval_width: 768
+eval_height: 1024
+custom_lora_weight: 0.8
+lcm_repo: latent-consistency/lcm-lora-sdxl
+lightning_repo: ByteDance/SDXL-Lightning
+lightning_filename: sdxl_lightning_4step_lora.safetensors
+clip_model_name: openai/clip-vit-base-patch32
+eval_prompts:
+  - "sks_anime, 1girl, solo, short brown hair, school uniform, cherry blossoms, masterpiece, best quality"
+negative_prompt: "lowres, bad anatomy, bad hands, blurry, worst quality, low quality, text, watermark"
+output_dir: outputs/smoke
+results_dir: results/smoke

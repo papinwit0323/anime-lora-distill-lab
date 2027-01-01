@@ -1,0 +1,120 @@
+import ast
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from anime_lab.config import load_config, validate_config
+from anime_lab.dataset import apply_trigger_word, load_local_image_dataset, resize_and_center_crop
+from anime_lab.plot import generate_anime_plots
+from anime_lab.snr import compute_snr_np, min_snr_weights_np
+
+ROOT = Path(__file__).resolve().parent.parent
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+
+def test_configs_and_lazy_imports():
+    d = load_config(ROOT / "configs" / "default.yaml")
+    s = load_config(ROOT / "configs" / "smoke.yaml")
+    assert d.base_model_name == "cagliostrolab/animagine-xl-4.0"
+    assert d.resolution == 1024 and d.snr_gamma == 5.0
+    assert s.results_dir == "results/smoke" and s.output_dir == "outputs/smoke"
+    s.resolution = 750  # not divisible by 64
+    with pytest.raises(ValueError, match="divisible by 64"):
+        validate_config(s)
+
+    for rel in ("src/anime_lab/train_lora.py", "src/anime_lab/benchmark.py"):
+        tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"))
+        for node in tree.body:
+            if isinstance(node, ast.Import):
+                for a in node.names:
+                    assert a.name.split(".")[0] not in {"torch", "diffusers", "transformers", "peft", "datasets"}
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                assert node.module.split(".")[0] not in {"torch", "diffusers", "transformers", "peft", "datasets"}
+
+
+def test_min_snr_gamma_exact_math():
+    alphas = np.array([0.99, 0.5, 0.1], dtype=np.float64)
+    ts = np.array([0, 1, 2], dtype=np.int64)
+    snr = compute_snr_np(alphas, ts)
+    assert math.isclose(snr[0], 99.0, rel_tol=1e-6)
+    assert math.isclose(snr[1], 1.0, rel_tol=1e-6)
+
+    w_eps = min_snr_weights_np(alphas, ts, gamma=5.0, prediction_type="epsilon")
+    assert math.isclose(w_eps[0], 5.0 / 99.0, rel_tol=1e-5)
+    assert math.isclose(w_eps[1], 1.0, rel_tol=1e-5)
+    assert math.isclose(w_eps[2], 1.0, rel_tol=1e-5)
+
+    w_v = min_snr_weights_np(alphas, ts, gamma=5.0, prediction_type="v_prediction")
+    assert math.isclose(w_v[0], 5.0 / 100.0, rel_tol=1e-5)
+    assert math.isclose(w_v[1], 1.0 / 2.0, rel_tol=1e-5)
+    assert np.all(min_snr_weights_np(alphas, ts, gamma=0.0) == 1.0)
+
+
+def test_dataset_trigger_and_local_loader(tmp_path: Path):
+    assert apply_trigger_word("1girl, blue eyes", "sks_anime") == "sks_anime, 1girl, blue eyes"
+    assert apply_trigger_word("sks_anime, 1boy", "sks_anime") == "sks_anime, 1boy"
+    assert apply_trigger_word("", "sks_anime") == "sks_anime"
+
+    cropped = resize_and_center_crop(Image.new("RGB", (400, 200), color=(20, 40, 60)), 128)
+    assert cropped.size == (128, 128) and cropped.mode == "RGB"
+
+    Image.new("RGB", (320, 240), color="red").save(tmp_path / "a.png")
+    (tmp_path / "a.txt").write_text("1girl, smiling", encoding="utf-8")
+    Image.new("RGB", (240, 320), color="blue").save(tmp_path / "b.png")  # no caption file -> trigger only
+    samples = load_local_image_dataset(tmp_path, trigger_word="sks_test", resolution=128)
+    assert len(samples) == 2
+    assert samples[0].caption == "sks_test, 1girl, smiling"
+    assert samples[1].caption == "sks_test"
+
+
+def test_plots_comfyui_and_colab_notebook(tmp_path: Path):
+    (tmp_path / "train_metrics.jsonl").write_text(
+        json.dumps({"step": 1, "loss": 0.19}) + "\n" + json.dumps({"step": 10, "loss": 0.11}) + "\n",
+        encoding="utf-8",
+    )
+    sample_dir = tmp_path / "samples"
+    sample_dir.mkdir()
+    recs = []
+    prompts = ["prompt 1", "prompt 2"]
+    for name, sec, sp, clip in (("base_28step", 6.0, 1.0, 31.2), ("lora_28step", 6.2, 0.97, 32.0), ("lora_lcm_6step", 1.5, 4.0, 30.8), ("lora_lightning_4step", 1.1, 5.45, 31.0)):
+        paths = []
+        for pi in range(len(prompts)):
+            p = sample_dir / f"{name}_p{pi}.png"
+            Image.new("RGB", (128, 160), color=(40 * (pi + 1), 100, 160)).save(p)
+            paths.append(f"samples/{p.name}")
+        recs.append({"name": name, "mean_sec_per_img": sec, "speedup_vs_base": sp, "clip_score_mean": clip, "image_paths": paths})
+    (tmp_path / "benchmark.json").write_text(json.dumps({"eval_prompts": prompts, "records": recs}), encoding="utf-8")
+
+    created = generate_anime_plots(tmp_path)
+    assert {p.name for p in created} == {"training_loss.png", "speed_vs_clipscore.png", "comparison_grid.png"}
+    for p in created:
+        assert p.read_bytes().startswith(PNG_MAGIC)
+
+    # ComfyUI workflow graph link IDs consistency
+    wf = json.loads((ROOT / "comfyui" / "animagine_xl4_4step_workflow.json").read_text(encoding="utf-8"))
+    link_ids = [lnk[0] for lnk in wf["links"]]
+    assert wf["last_link_id"] == max(link_ids)
+    assert len(link_ids) == len(set(link_ids))
+
+    # Colab notebook checks
+    nb = json.loads((ROOT / "notebooks" / "colab_anime_lora_distill.ipynb").read_text(encoding="utf-8"))
+    assert nb["nbformat"] == 4
+    full = "\n".join("".join(c["source"]) for c in nb["cells"])
+    assert "HF_REPO_ID = 'papinwit/anime-lora-distill-lab'" in full
+    assert "'diff', '--cached', '--name-only'" in full
+    assert "results/smoke/train_meta.json" in full
+    first_code = next(c for c in nb["cells"] if c["cell_type"] == "code")
+    first_src = "".join(first_code["source"])
+    assert first_src.index("pip install") < first_src.index("import torch")
+    for idx, cell in enumerate(nb["cells"]):
+        if cell["cell_type"] != "code":
+            continue
+        lines = [
+            (l[: len(l) - len(l.lstrip())] + "pass") if l.lstrip().startswith(("!", "%")) else l
+            for l in "".join(cell["source"]).splitlines()
+        ]
+        ast.parse("\n".join(lines), filename=f"cell_{idx}.py")
