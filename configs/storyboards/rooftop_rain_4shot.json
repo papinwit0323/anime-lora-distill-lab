@@ -1,0 +1,37 @@
+{
+  "title": "Rooftop Rain",
+  "title_th": "คืนฝนพรำบนดาดฟ้า",
+  "character_anchor": "1boy, solo, teenage Korean male, messy black hair, sharp dark eyes, tall athletic build, open dark navy school blazer over white t-shirt, black trousers, band-aid on cheek, modern webtoon anime style, crisp bold lineart, dramatic high-contrast shading",
+  "negative_prompt": "lowres, bad anatomy, bad hands, blurry, worst quality, text, watermark, chibi, soft pastel colors",
+  "video_negative_prompt": "static, frozen frame, slow boring movement, blurred details, low quality, worst quality, subtitles, watermark, text, deformed, bad anatomy, extra limbs, flickering, chibi, soft pastel colors",
+  "shots": [
+    {
+      "id": "shot_01_standoff",
+      "name": "Standoff",
+      "keyframe_prompt": "{anchor}, standing on wet concrete rooftop at night, rain falling, neon city skyline glowing behind, low angle wide shot, tense atmosphere, puddles reflecting neon light, masterpiece, best quality, safe",
+      "video_prompt": "Modern Korean webtoon anime action style, heavy rain pouring on a night rooftop, camera slowly pushes in toward the teenage boy standing still, wet black hair and blazer fluttering in the wind, neon lights shimmering on puddles, tense standoff, smooth cinematic motion",
+      "seed_offset": 0
+    },
+    {
+      "id": "shot_02_glint",
+      "name": "Awakening Glint",
+      "keyframe_prompt": "{anchor}, extreme close-up on face, head slightly lowered, cold white glint in dark eyes, raindrops sliding down cheek, dramatic shadow across face, glowing subtle rim light, masterpiece, best quality, safe",
+      "video_prompt": "Dramatic anime close-up, boy slowly lifts his head through the falling rain, eyes flashing with fierce calm white light, water droplets splashing off his hair, wind rushing upward, subtle slow-motion intensity, high contrast lighting",
+      "seed_offset": 1
+    },
+    {
+      "id": "shot_03_punch",
+      "name": "Dash & Punch",
+      "keyframe_prompt": "{anchor}, dynamic forward punch action pose, fist cocked back then thrusting toward camera, water splashing from feet, speed lines, tilted dutch angle, intense impact lighting, masterpiece, best quality, safe",
+      "video_prompt": "Fast-paced anime martial arts scene, boy dashes forward splashing rainwater across the rooftop, launching a sharp high-speed straight punch toward the camera with dynamic camera shake and crisp wind streak trails, fluid sakuga animation",
+      "seed_offset": 2
+    },
+    {
+      "id": "shot_04_outro",
+      "name": "Outro Calm",
+      "keyframe_prompt": "{anchor}, side three-quarter view, lowering fist calmly after impact, light mist rising from shoulders in cool rain, rooftop chain-link fence behind, moody blue and cyan moonlight, masterpiece, best quality, safe",
+      "video_prompt": "Cinematic anime outro shot, boy slowly lowers his fist and exhales mist into the cool night air, rain slowing down as camera slowly pulls back along the glowing wet rooftop, calm victorious atmosphere, smooth animation",
+      "seed_offset": 3
+    }
+  ]
+}

@@ -71,7 +71,9 @@ pytest -c pyproject.toml tests -v -W error
 .\.venv\Scripts\pytest.exe -c pyproject.toml tests -v -W error
 ```
 
-In **`notebooks/colab_anime_to_video.ipynb`**, leave **`SMOKE_TEST = True`** in Cell 4 for a fast `17-frame` verification saved under `results/smoke/video/`, then switch to **`SMOKE_TEST = False`** for full generation and automatic GitHub / Hugging Face backup under `results/video/`.
+In **`notebooks/colab_anime_to_video.ipynb`**:
+- **Single-shot mode:** leave **`SMOKE_TEST = True`** in Cell 4 for a fast `17-frame` verification saved under `results/smoke/video/`, then switch to **`SMOKE_TEST = False`** for full generation and automatic GitHub / Hugging Face backup under `results/video/`.
+- **Multi-shot 1-clip Storyboard mode (Cell 6):** run **Cell 1 → Cell 2 → Cell 6** directly to generate all 4 shots of **`configs/storyboards/rooftop_rain_4shot.json`** (*Rooftop Rain* / คืนฝนพรำบนดาดฟ้า), auto-selecting the model for your GPU (`VIDEO_MODE_SB = 'auto'`), saving resumable shot clips, and merging them into one browser-friendly H.264 MP4 via `ffmpeg`. Keep **`SMOKE_TEST_SB = True`** first, then switch to **`False`** for the full combined clip and automatic backup under `results/storyboard/`.
 
 ---
 

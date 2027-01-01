@@ -157,6 +157,14 @@ def test_anime_to_video_notebook_valid():
     assert "KEYFRAME_WIDTH = 896" in full
     assert "KEYFRAME_HEIGHT = 512" in full
 
+    # Multi-shot storyboard runner (Cell 6) checks
+    assert "configs/storyboards/rooftop_rain_4shot.json" in full
+    assert "SMOKE_TEST_SB = True" in full
+    assert "smoke/storyboard" in full
+    assert "write_concat_and_merge" in full
+    assert "FORCE_REGEN" in full
+    assert "sdxl_sb.vae.to(torch.float32)" not in full
+
     # First code cell must install packages before importing torch
     first_code = next(c for c in nb["cells"] if c["cell_type"] == "code")
     first_src = "".join(first_code["source"])
@@ -172,3 +180,35 @@ def test_anime_to_video_notebook_valid():
             for l in "".join(cell["source"]).splitlines()
         ]
         ast.parse("\n".join(lines), filename=f"video_cell_{idx}.py")
+
+
+def test_storyboard_preset_and_ffmpeg_helpers(tmp_path: Path):
+    from anime_lab.storyboard import build_concat_list_text, build_ffmpeg_concat_cmd, load_storyboard
+
+    sb = load_storyboard(ROOT / "configs" / "storyboards" / "rooftop_rain_4shot.json")
+    assert sb.title == "Rooftop Rain"
+    assert len(sb.shots) == 4
+    assert len({s.id for s in sb.shots}) == 4
+    for shot in sb.shots:
+        assert "{anchor}" not in shot.keyframe_prompt
+        assert "{anchor}" not in shot.video_prompt
+        assert sb.character_anchor in shot.keyframe_prompt
+
+    c1 = tmp_path / "shot's_01.mp4"
+    c2 = tmp_path / "shot_02.mp4"
+    c1.write_bytes(b"fake1")
+    c2.write_bytes(b"fake2")
+    concat_txt = build_concat_list_text([c1, c2])
+    assert "'\\''" in concat_txt
+    assert "shot_02.mp4" in concat_txt
+    assert "\\" not in concat_txt or "'\\''" in concat_txt
+
+    cmd = build_ffmpeg_concat_cmd(tmp_path / "list.txt", tmp_path / "final.mp4", ffmpeg_exe="ffmpeg")
+    assert cmd[0] == "ffmpeg"
+    assert "libx264" in cmd and "yuv420p" in cmd and "+faststart" in cmd
+
+    # Invalid storyboard schema check
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"title": "Empty", "shots": []}), encoding="utf-8")
+    with pytest.raises(ValueError, match="non-empty 'shots'"):
+        load_storyboard(bad)
