@@ -8,7 +8,7 @@
   "lora_alpha": 16,
   "lora_size_mb": 88.75,
   "comfyui_lora_size_mb": 88.84,
-  "elapsed_sec": 1163.67,
+  "elapsed_sec": 1171.91,
   "peak_vram_gb": 5.93,
   "gpu_name": "NVIDIA L4",
   "config": {
