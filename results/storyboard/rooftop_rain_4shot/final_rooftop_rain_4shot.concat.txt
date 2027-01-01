@@ -1,0 +1,4 @@
+file '/content/anime-lora-distill-lab/results/storyboard/rooftop_rain_4shot/shot_01_standoff.mp4'
+file '/content/anime-lora-distill-lab/results/storyboard/rooftop_rain_4shot/shot_02_glint.mp4'
+file '/content/anime-lora-distill-lab/results/storyboard/rooftop_rain_4shot/shot_03_punch.mp4'
+file '/content/anime-lora-distill-lab/results/storyboard/rooftop_rain_4shot/shot_04_outro.mp4'

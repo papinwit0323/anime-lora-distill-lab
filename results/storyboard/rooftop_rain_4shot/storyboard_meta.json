@@ -1,0 +1,20 @@
+{
+  "title": "Rooftop Rain",
+  "title_th": "คืนฝนพรำบนดาดฟ้า",
+  "storyboard_path": "configs/storyboards/rooftop_rain_4shot.json",
+  "mode": "i2v_cogvideox_5b",
+  "model_id": "THUDM/CogVideoX-5b-I2V",
+  "smoke_test": false,
+  "num_shots": 4,
+  "frames_per_shot": 49,
+  "total_decoded_frames": 197,
+  "fps": 8,
+  "duration_sec": 24.62,
+  "width": 720,
+  "height": 480,
+  "elapsed_sec": 3451.58,
+  "peak_vram_gb": 13.57,
+  "gpu_name": "NVIDIA L4",
+  "file_size_mb": 2.526,
+  "final_video_path": "results/storyboard/rooftop_rain_4shot/final_rooftop_rain_4shot.mp4"
+}
