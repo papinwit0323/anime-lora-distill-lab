@@ -47,6 +47,34 @@ Or drag **`comfyui/animagine_xl4_4step_workflow.json`** straight into ComfyUI.
 
 ---
 
+## Companion Anime Video Notebook (`Animagine XL 4.0` → `Wan 2.1` / `CogVideoX-5B-I2V`)
+
+[![Open Video Lab In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/papinwit0323/anime-lora-distill-lab/blob/main/notebooks/colab_anime_to_video.ipynb)
+
+Turn SFW anime keyframes from **`cagliostrolab/animagine-xl-4.0`** (with optional custom LoRA from `papinwit/anime-lora-distill-lab`) or text prompts into `.mp4` clips:
+
+| `VIDEO_MODE` | Model (non-gated Diffusers) | Recommended GPU | Default Full Settings |
+| --- | --- | --- | --- |
+| `t2v_wan_1.3b` | `Wan-AI/Wan2.1-T2V-1.3B-Diffusers` | **T4 / L4 / A100** | `832×480`, `49 frames`, `30 steps`, `16 fps` |
+| `i2v_cogvideox_5b` | `THUDM/CogVideoX-5b-I2V` | **L4 (24 GB) / A100** | `720×480`, `49 frames`, `50 steps`, `8 fps` |
+| `i2v_wan_14b_480p` | `Wan-AI/Wan2.1-I2V-14B-480P-Diffusers` | **A100 (40/80 GB)** | `~832×480`, `81 frames`, `40 steps`, `16 fps` |
+
+### Test Commands
+
+```bash
+# Local CPU unit & notebook validation tests (no GPU needed)
+python -m compileall -q src scripts tests
+pytest -c pyproject.toml tests -v -W error
+
+# Windows PowerShell with repo venv
+.\.venv\Scripts\python.exe -m compileall -q src scripts tests
+.\.venv\Scripts\pytest.exe -c pyproject.toml tests -v -W error
+```
+
+In **`notebooks/colab_anime_to_video.ipynb`**, leave **`SMOKE_TEST = True`** in Cell 4 for a fast `17-frame` verification saved under `results/smoke/video/`, then switch to **`SMOKE_TEST = False`** for full generation and automatic GitHub / Hugging Face backup under `results/video/`.
+
+---
+
 ## AI Engineer Portfolio (12 Projects)
 
 1. [text2sql-rlvr-lab](https://github.com/papinwit0323/text2sql-rlvr-lab) — LLM Reasoning RLVR (`GRPO` / `Dr. GRPO` / `GSPO`, SQLite)

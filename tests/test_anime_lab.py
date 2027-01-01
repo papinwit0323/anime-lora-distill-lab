@@ -130,3 +130,45 @@ def test_plots_comfyui_and_colab_notebook(tmp_path: Path):
             for l in "".join(cell["source"]).splitlines()
         ]
         ast.parse("\n".join(lines), filename=f"cell_{idx}.py")
+
+
+def test_anime_to_video_notebook_valid():
+    nb = json.loads((ROOT / "notebooks" / "colab_anime_to_video.ipynb").read_text(encoding="utf-8"))
+    assert nb["nbformat"] == 4
+    full = "\n".join("".join(c["source"]) for c in nb["cells"])
+
+    # Identity, backup hardening, smoke separation, and verified Diffusers repo IDs
+    assert "HF_REPO_ID = 'papinwit/anime-lora-distill-lab'" in full
+    assert "def backup_now(" in full
+    assert "'diff', '--cached', '--name-only'" in full
+    assert "'rev-list', '--count', 'origin/main..HEAD'" in full
+    assert "results/smoke" in full
+    assert "SMOKE_TEST = True" in full
+    assert "cagliostrolab/animagine-xl-4.0" in full
+    assert "Wan-AI/Wan2.1-T2V-1.3B-Diffusers" in full
+    assert "THUDM/CogVideoX-5b-I2V" in full
+    assert "Wan-AI/Wan2.1-I2V-14B-480P-Diffusers" in full
+
+    # Never manually cast SDXL CUDA pipeline VAE to float32
+    assert "pipe.vae.to(torch.float32)" not in full
+    assert "sdxl_pipe.vae.to(torch.float32)" not in full
+
+    # SDXL default keyframe dimensions must both be divisible by 64
+    assert "KEYFRAME_WIDTH = 896" in full
+    assert "KEYFRAME_HEIGHT = 512" in full
+
+    # First code cell must install packages before importing torch
+    first_code = next(c for c in nb["cells"] if c["cell_type"] == "code")
+    first_src = "".join(first_code["source"])
+    assert first_src.index("pip install") < first_src.index("import torch")
+    assert "imageio-ffmpeg" in first_src and "ftfy" in first_src
+
+    # Every code cell must parse cleanly as Python after stripping IPython magic lines
+    for idx, cell in enumerate(nb["cells"]):
+        if cell["cell_type"] != "code":
+            continue
+        lines = [
+            (l[: len(l) - len(l.lstrip())] + "pass") if l.lstrip().startswith(("!", "%")) else l
+            for l in "".join(cell["source"]).splitlines()
+        ]
+        ast.parse("\n".join(lines), filename=f"video_cell_{idx}.py")
