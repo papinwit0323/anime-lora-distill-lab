@@ -18,7 +18,7 @@
       "name": "base_28step",
       "steps": 28,
       "cfg": 6.0,
-      "mean_sec_per_img": 10.088,
+      "mean_sec_per_img": 10.097,
       "speedup_vs_base": 1.0,
       "peak_vram_gb": 8.87,
       "image_paths": [
@@ -39,7 +39,7 @@
       "name": "lora_28step",
       "steps": 28,
       "cfg": 6.0,
-      "mean_sec_per_img": 10.894,
+      "mean_sec_per_img": 10.891,
       "speedup_vs_base": 0.93,
       "peak_vram_gb": 8.91,
       "image_paths": [
@@ -49,19 +49,19 @@
         "samples/lora_28step_p3.png"
       ],
       "clip_scores": [
-        38.72,
-        39.17,
-        25.6,
-        35.82
+        38.9,
+        39.68,
+        27.72,
+        35.23
       ],
-      "clip_score_mean": 34.83
+      "clip_score_mean": 35.38
     },
     {
       "name": "lora_lcm_6step",
       "steps": 6,
       "cfg": 1.5,
-      "mean_sec_per_img": 3.55,
-      "speedup_vs_base": 2.84,
+      "mean_sec_per_img": 3.548,
+      "speedup_vs_base": 2.85,
       "peak_vram_gb": 9.28,
       "image_paths": [
         "samples/lora_lcm_6step_p0.png",
@@ -70,19 +70,19 @@
         "samples/lora_lcm_6step_p3.png"
       ],
       "clip_scores": [
-        34.13,
-        36.11,
-        15.64,
-        34.81
+        35.25,
+        34.64,
+        15.78,
+        35.65
       ],
-      "clip_score_mean": 30.17
+      "clip_score_mean": 30.33
     },
     {
       "name": "lora_lightning_4step",
       "steps": 4,
       "cfg": 0.0,
-      "mean_sec_per_img": 1.822,
-      "speedup_vs_base": 5.54,
+      "mean_sec_per_img": 1.847,
+      "speedup_vs_base": 5.47,
       "peak_vram_gb": 9.28,
       "image_paths": [
         "samples/lora_lightning_4step_p0.png",
@@ -91,12 +91,12 @@
         "samples/lora_lightning_4step_p3.png"
       ],
       "clip_scores": [
-        27.26,
-        28.68,
-        22.6,
-        37.45
+        27.74,
+        28.9,
+        22.44,
+        37.32
       ],
-      "clip_score_mean": 29.0
+      "clip_score_mean": 29.1
     }
   ]
 }
