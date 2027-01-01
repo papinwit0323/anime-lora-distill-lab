@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import math
 import random
 import time
 from pathlib import Path
@@ -20,6 +21,46 @@ import numpy as np
 from anime_lab.config import AnimeLabConfig, config_to_dict, validate_config
 from anime_lab.dataset import load_hf_anime_dataset, load_local_image_dataset
 from anime_lab.snr import min_snr_weights_torch
+
+
+def peft_key_to_kohya_key(peft_key: str) -> str | None:
+    """Convert a PEFT UNet LoRA key to Kohya/ComfyUI ``lora_unet_*`` key format.
+
+    Example:
+        ``down_blocks.1.attentions.0.transformer_blocks.0.attn1.to_out.0.lora_A.weight``
+        -> ``lora_unet_down_blocks_1_attentions_0_transformer_blocks_0_attn1_to_out_0.lora_down.weight``
+    """
+    if ".lora_A." in peft_key:
+        base, suffix = peft_key.split(".lora_A.", 1)
+        kind = "lora_down"
+    elif ".lora_B." in peft_key:
+        base, suffix = peft_key.split(".lora_B.", 1)
+        kind = "lora_up"
+    else:
+        return None
+    if base.startswith("unet."):
+        base = base[len("unet.") :]
+    # Match Kohya naming: replace dots inside module path with underscores
+    kohya_base = "lora_unet_" + base.replace(".", "_")
+    return f"{kohya_base}.{kind}.{suffix}"
+
+
+def build_kohya_lora_state_dict(peft_state: dict[str, Any], lora_alpha: float) -> dict[str, Any]:
+    """Build a ComfyUI/Kohya-compatible LoRA state dict including ``.alpha`` scalar tensors."""
+    import torch
+
+    out: dict[str, Any] = {}
+    alphas_added: set[str] = set()
+    for k, v in peft_state.items():
+        kk = peft_key_to_kohya_key(k)
+        if kk is None:
+            continue
+        out[kk] = v.detach().cpu().contiguous()
+        kohya_prefix = kk.rsplit(".", 2)[0]
+        if kohya_prefix not in alphas_added:
+            out[f"{kohya_prefix}.alpha"] = torch.tensor(float(lora_alpha), dtype=v.dtype)
+            alphas_added.add(kohya_prefix)
+    return out
 
 
 def _load_sdxl_component(cls: Any, repo: str, subfolder: str, dtype: Any) -> Any:
@@ -216,27 +257,42 @@ def run_lora_training(cfg: AnimeLabConfig) -> Path:
             torch.nn.utils.clip_grad_norm_(trainable, 1.0)
             optimizer.step()
 
-        running_loss += step_loss
-        n_logged += 1
+        if math.isfinite(step_loss):
+            running_loss += step_loss
+            n_logged += 1
         if step % cfg.log_every_steps == 0 or step == 1 or step == cfg.train_steps:
-            avg_l = running_loss / max(n_logged, 1)
+            avg_l = (running_loss / n_logged) if n_logged > 0 else float("nan")
             elapsed = time.monotonic() - t0
             vram = round(torch.cuda.max_memory_allocated() / (1024**3), 2) if torch.cuda.is_available() else 0.0
-            rec = {"step": step, "loss": round(avg_l, 5), "peak_vram_gb": vram, "elapsed_sec": round(elapsed, 2)}
+            rec = {
+                "step": step,
+                "loss": round(avg_l, 5) if math.isfinite(avg_l) else None,
+                "peak_vram_gb": vram,
+                "elapsed_sec": round(elapsed, 2),
+            }
             with metrics_path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(rec) + "\n")
             print(f"[train] step {step:3d}/{cfg.train_steps} | loss={avg_l:.4f} | vram={vram:.2f}GB | {elapsed:.1f}s", flush=True)
             running_loss = 0.0
             n_logged = 0
 
-    # 6. Export ComfyUI / diffusers compatible safetensors LoRA
-    unet_lora_state = get_peft_model_state_dict(unet)
+    # 6. Export BOTH Diffusers-format AND Kohya/ComfyUI-format (.alpha included!) safetensors LoRA
+    from diffusers.utils import convert_state_dict_to_diffusers
+    from safetensors.torch import save_file
+
+    raw_peft_state = get_peft_model_state_dict(unet)
+    diffusers_lora_state = convert_state_dict_to_diffusers(raw_peft_state)
     lora_dir = out_dir / "lora"
     lora_dir.mkdir(parents=True, exist_ok=True)
-    StableDiffusionXLPipeline.save_lora_weights(save_directory=str(lora_dir), unet_lora_layers=unet_lora_state, safe_serialization=True)
+    StableDiffusionXLPipeline.save_lora_weights(save_directory=str(lora_dir), unet_lora_layers=diffusers_lora_state, safe_serialization=True)
+
+    kohya_state = build_kohya_lora_state_dict(raw_peft_state, lora_alpha=float(cfg.lora_alpha))
+    comfy_file = lora_dir / "comfyui_lora.safetensors"
+    save_file(kohya_state, str(comfy_file))
 
     lora_file = lora_dir / "pytorch_lora_weights.safetensors"
     size_mb = round(lora_file.stat().st_size / (1024**2), 2) if lora_file.exists() else 0.0
+    comfy_size_mb = round(comfy_file.stat().st_size / (1024**2), 2) if comfy_file.exists() else 0.0
     elapsed = time.monotonic() - t0
     meta = {
         "run_name": cfg.run_name,
@@ -245,12 +301,14 @@ def run_lora_training(cfg: AnimeLabConfig) -> Path:
         "num_train_images": n_samples,
         "train_steps": cfg.train_steps,
         "lora_r": cfg.lora_r,
+        "lora_alpha": cfg.lora_alpha,
         "lora_size_mb": size_mb,
+        "comfyui_lora_size_mb": comfy_size_mb,
         "elapsed_sec": round(elapsed, 2),
         "peak_vram_gb": round(torch.cuda.max_memory_allocated() / (1024**3), 2) if torch.cuda.is_available() else 0.0,
         "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
         "config": config_to_dict(cfg),
     }
     (res_dir / "train_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    print(f"[train] Exported {lora_file} ({size_mb:.1f} MB) in {elapsed:.1f}s", flush=True)
+    print(f"[train] Exported {lora_file} ({size_mb:.1f} MB) + {comfy_file} ({comfy_size_mb:.1f} MB) in {elapsed:.1f}s", flush=True)
     return lora_file

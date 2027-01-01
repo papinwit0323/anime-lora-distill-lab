@@ -94,6 +94,18 @@ def test_plots_comfyui_and_colab_notebook(tmp_path: Path):
     for p in created:
         assert p.read_bytes().startswith(PNG_MAGIC)
 
+    # Kohya/ComfyUI key conversion test
+    from anime_lab.train_lora import peft_key_to_kohya_key
+
+    assert (
+        peft_key_to_kohya_key("down_blocks.1.attentions.0.transformer_blocks.0.attn1.to_out.0.lora_A.weight")
+        == "lora_unet_down_blocks_1_attentions_0_transformer_blocks_0_attn1_to_out_0.lora_down.weight"
+    )
+    assert (
+        peft_key_to_kohya_key("unet.up_blocks.0.attentions.0.transformer_blocks.0.attn2.to_q.lora_B.weight")
+        == "lora_unet_up_blocks_0_attentions_0_transformer_blocks_0_attn2_to_q.lora_up.weight"
+    )
+
     # ComfyUI workflow graph link IDs consistency
     wf = json.loads((ROOT / "comfyui" / "animagine_xl4_4step_workflow.json").read_text(encoding="utf-8"))
     link_ids = [lnk[0] for lnk in wf["links"]]

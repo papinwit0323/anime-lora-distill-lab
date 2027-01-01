@@ -23,26 +23,34 @@ def _load_pipeline(base_model_name: str, dtype: Any) -> Any:
         return StableDiffusionXLPipeline.from_pretrained(base_model_name, torch_dtype=dtype)
 
 
-def _compute_clip_scores(images: list[Any], prompts: list[str], clip_model_name: str, device: Any) -> list[float]:
-    """Compute exact cosine CLIPScore (x100) per (image, prompt) pair."""
+def _compute_clip_scores_batch(
+    all_images_by_regime: dict[str, list[Any]],
+    prompts: list[str],
+    clip_model_name: str,
+    device: Any,
+) -> dict[str, list[float]]:
+    """Load CLIP once and compute exact cosine CLIPScore (x100) for all regimes."""
     import torch
     from transformers import CLIPModel, CLIPProcessor
 
     model = CLIPModel.from_pretrained(clip_model_name).to(device).eval()
     proc = CLIPProcessor.from_pretrained(clip_model_name)
-    scores: list[float] = []
+    out_scores: dict[str, list[float]] = {}
     with torch.no_grad():
-        for img, txt in zip(images, prompts):
-            inp = proc(text=[txt[:280]], images=[img], return_tensors="pt", padding=True, truncation=True).to(device)
-            out = model(**inp)
-            im_f = out.image_embeds / out.image_embeds.norm(dim=-1, keepdim=True).clamp(min=1e-12)
-            tx_f = out.text_embeds / out.text_embeds.norm(dim=-1, keepdim=True).clamp(min=1e-12)
-            cos = float((im_f * tx_f).sum(dim=-1).item())
-            scores.append(round(cos * 100.0, 2))
+        for reg_name, images in all_images_by_regime.items():
+            scores: list[float] = []
+            for img, txt in zip(images, prompts):
+                inp = proc(text=[txt], images=[img], return_tensors="pt", padding=True, truncation=True).to(device)
+                out = model(**inp)
+                im_f = out.image_embeds / out.image_embeds.norm(dim=-1, keepdim=True).clamp(min=1e-12)
+                tx_f = out.text_embeds / out.text_embeds.norm(dim=-1, keepdim=True).clamp(min=1e-12)
+                cos = float((im_f * tx_f).sum(dim=-1).item())
+                scores.append(round(cos * 100.0, 2))
+            out_scores[reg_name] = scores
     del model
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
-    return scores
+    return out_scores
 
 
 def run_distill_benchmark(
@@ -64,7 +72,8 @@ def run_distill_benchmark(
 
     pipe = _load_pipeline(cfg.base_model_name, dtype).to(device)
     if hasattr(pipe, "vae"):
-        pipe.vae.to(dtype=torch.float32)  # Avoid fp16 black-image NaNs in SDXL VAE decode
+        # Animagine XL 4.0 enables force_upcast=true in vae/config.json; do NOT force float32 manually
+        # or diffusers skips CUDA upcasting and raises latent/bias dtype mismatch!
         pipe.vae.enable_slicing()
     pipe.set_progress_bar_config(disable=True)
 
@@ -77,25 +86,30 @@ def run_distill_benchmark(
     if lora_path and not has_custom_lora:
         raise FileNotFoundError(f"Requested LoRA path not found: {resolved_lora}")
 
+    prefix = "lora_" if has_custom_lora else ""
     regimes = [
         {"name": "base_28step", "steps": 28, "cfg": 6.0, "scheduler": "euler", "use_custom": False, "accel": None},
         {"name": "lora_28step", "steps": 28, "cfg": 6.0, "scheduler": "euler", "use_custom": has_custom_lora, "accel": None},
-        {"name": "lora_lcm_6step", "steps": 6, "cfg": 1.5, "scheduler": "lcm", "use_custom": has_custom_lora, "accel": "lcm"},
-        {"name": "lora_lightning_4step", "steps": 4, "cfg": 0.0, "scheduler": "euler_trailing", "use_custom": has_custom_lora, "accel": "lightning"},
+        {"name": f"{prefix}lcm_6step", "steps": 6, "cfg": 1.5, "scheduler": "lcm", "use_custom": has_custom_lora, "accel": "lcm"},
+        {"name": f"{prefix}lightning_4step", "steps": 4, "cfg": 0.0, "scheduler": "euler_trailing", "use_custom": has_custom_lora, "accel": "lightning"},
     ]
 
     records: list[dict[str, Any]] = []
     base_sec: float | None = None
     all_images_by_regime: dict[str, list[Any]] = {}
+    adapters_loaded = False
 
     for reg in regimes:
         if reg["name"] == "lora_28step" and not has_custom_lora:
             print("[bench] Skipping lora_28step (no custom LoRA found)", flush=True)
             continue
 
-        # Clean adapter unload before loading regime adapters
-        if hasattr(pipe, "unload_lora_weights"):
+        # Clean adapter unload only after adapters were loaded
+        if adapters_loaded and hasattr(pipe, "unload_lora_weights"):
             pipe.unload_lora_weights()
+            adapters_loaded = False
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
 
         if reg["scheduler"] == "lcm":
             pipe.scheduler = LCMScheduler.from_config(base_euler_cfg)
@@ -120,6 +134,7 @@ def run_distill_benchmark(
             weights.append(1.0)
         if names:
             pipe.set_adapters(names, adapter_weights=weights)
+            adapters_loaded = True
 
         if torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
@@ -183,10 +198,10 @@ def run_distill_benchmark(
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
 
-    # Compute CLIPScore after freeing SDXL pipeline (keeps VRAM tiny!)
+    # Compute CLIPScore ONCE after freeing SDXL pipeline (keeps VRAM tiny!)
+    clip_map = _compute_clip_scores_batch(all_images_by_regime, cfg.eval_prompts, cfg.clip_model_name, device)
     for rec in records:
-        imgs = all_images_by_regime[rec["name"]]
-        c_scores = _compute_clip_scores(imgs, cfg.eval_prompts, cfg.clip_model_name, device)
+        c_scores = clip_map[rec["name"]]
         rec["clip_scores"] = c_scores
         rec["clip_score_mean"] = round(float(np.mean(c_scores)), 2)
         print(f"[clip ] {rec['name']:<22s} mean CLIPScore={rec['clip_score_mean']:.2f}", flush=True)

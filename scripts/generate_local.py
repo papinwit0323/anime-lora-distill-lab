@@ -19,7 +19,7 @@ def main() -> None:
     p.add_argument("--lora-path", type=str, default=None)
     p.add_argument("--lora-weight", type=float, default=0.8)
     p.add_argument("--lightning", action="store_true", help="Enable ByteDance SDXL-Lightning 4-step speedup")
-    p.add_argument("--steps", type=int, default=4)
+    p.add_argument("--steps", type=int, default=None, help="Defaults to 4 with --lightning else 28")
     p.add_argument("--cfg", type=float, default=None)
     p.add_argument("--width", type=int, default=832)
     p.add_argument("--height", type=int, default=1216)
@@ -34,15 +34,10 @@ def main() -> None:
     dtype = torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16
     try:
         pipe = StableDiffusionXLPipeline.from_pretrained(args.base_model, dtype=dtype)
-    except TypeError:
+    except TypeError as exc:
+        if "dtype" not in str(exc):
+            raise
         pipe = StableDiffusionXLPipeline.from_pretrained(args.base_model, torch_dtype=dtype)
-
-    # 6 GB VRAM optimization stack (RTX 4050 Laptop!)
-    if hasattr(pipe, "vae"):
-        pipe.vae.to(dtype=torch.float32)
-        pipe.vae.enable_slicing()
-        pipe.vae.enable_tiling()
-    pipe.enable_model_cpu_offload()
 
     names: list[str] = []
     weights: list[float] = []
@@ -64,12 +59,19 @@ def main() -> None:
     if names:
         pipe.set_adapters(names, adapter_weights=weights)
 
+    # 6 GB VRAM optimization stack AFTER LoRA loading (avoids accelerate offload hook conflict!)
+    if hasattr(pipe, "vae"):
+        pipe.vae.enable_slicing()
+        pipe.vae.enable_tiling()
+    pipe.enable_model_cpu_offload()
+
+    steps = args.steps if args.steps is not None else (4 if args.lightning else 28)
     cfg_scale = args.cfg if args.cfg is not None else (0.0 if args.lightning else 6.0)
     gen = torch.Generator(device="cuda" if torch.cuda.is_available() else "cpu").manual_seed(args.seed)
     img = pipe(
         prompt=args.prompt,
         negative_prompt=args.negative_prompt if cfg_scale > 1.0 else None,
-        num_inference_steps=args.steps,
+        num_inference_steps=steps,
         guidance_scale=cfg_scale,
         width=args.width,
         height=args.height,

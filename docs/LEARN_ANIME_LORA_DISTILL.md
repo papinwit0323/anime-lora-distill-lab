@@ -41,5 +41,5 @@ python scripts/generate_local.py \
 
 ### วิธี B: ผ่าน ComfyUI (GUI ลากวาง!)
 1. วาง `animagine-xl-4.0.safetensors` ใน `ComfyUI/models/checkpoints/`
-2. วาง `pytorch_lora_weights.safetensors` และ `sdxl_lightning_4step_lora.safetensors` ใน `ComfyUI/models/loras/`
+2. วาง **`comfyui_lora.safetensors`** (รูปแบบ Kohya/ComfyUI พร้อม `.alpha` tensors!) และ `sdxl_lightning_4step_lora.safetensors` ใน `ComfyUI/models/loras/` *(ส่วน `pytorch_lora_weights.safetensors` ใช้กับ `diffusers` / `generate_local.py`)*
 3. ลากไฟล์ **`comfyui/animagine_xl4_4step_workflow.json`** ลงหน้า ComfyUI แล้วกด **Queue Prompt**! (ตั้ง `steps=4`, `cfg=1.0`, `euler`, `sgm_uniform`, `strength_clip=0.0` สำหรับ UNet-only LoRA ไว้ให้แล้ว)

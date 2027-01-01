@@ -21,6 +21,7 @@ def _plot_training_loss(res_dir: Path, out_dir: Path) -> Path | None:
     if not mf.exists():
         return None
     rows = [json.loads(l) for l in mf.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = [r for r in rows if isinstance(r.get("loss"), (int, float))]
     if not rows:
         return None
     steps = [r["step"] for r in rows]
